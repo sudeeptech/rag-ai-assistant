@@ -1,1 +1,34 @@
+services:
 
+  rag-app:
+    build: .
+
+    container_name: rag-ai-assistant
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8502:8501"
+
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      LLM_MODEL: llama3.2:3b
+      EMBEDDING_MODEL: nomic-embed-text
+      CHROMA_PATH: /app/chroma_db
+      DOCUMENT_PATH: /app/documents
+
+    volumes:
+      - rag_documents:/app/documents
+      - rag_chroma:/app/chroma_db
+
+    networks:
+      - ollama_network
+
+volumes:
+  rag_documents:
+  rag_chroma:
+
+networks:
+  ollama_network:
+    external: true
+    name: ollama_network
