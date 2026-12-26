@@ -1,10 +1,7 @@
 services:
-
   rag-app:
     build: .
-
     container_name: rag-ai-assistant
-
     restart: unless-stopped
 
     ports:
@@ -15,17 +12,18 @@ services:
       LLM_MODEL: llama3.2:3b
       EMBEDDING_MODEL: nomic-embed-text
       CHROMA_PATH: /app/chroma_db
-      DOCUMENT_PATH: /app/documents
+      DOCUMENT_PATH: /app/repository_documents
 
     volumes:
-      - rag_documents:/app/documents
+      - ./documents:/app/repository_documents:ro
+      - rag_uploads:/app/uploads
       - rag_chroma:/app/chroma_db
 
     networks:
       - ollama_network
 
 volumes:
-  rag_documents:
+  rag_uploads:
   rag_chroma:
 
 networks:
