@@ -1,208 +1,191 @@
 import os
 import hashlib
-
 from pathlib import Path
 
 from pypdf import PdfReader
-from docx import Document as WordDocument
+from docx import Document
 
-from langchain_core.documents import Document
+from langchain_core.documents import Document as LCDocument
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_ollama import OllamaEmbeddings
 from langchain_chroma import Chroma
 
+
+DOCUMENT_DIR = Path("documents")
+UPLOAD_DIR = Path("uploads")
+
+EMBEDDINGS_DIR = os.getenv(
+    "CHROMA_DIR",
+    "./embeddings"
+)
 
 OLLAMA_URL = os.getenv(
     "OLLAMA_BASE_URL",
     "http://ollama:11434"
 )
 
-EMBEDDING_MODEL = os.getenv(
-    "EMBEDDING_MODEL",
+EMBED_MODEL = os.getenv(
+    "OLLAMA_EMBED_MODEL",
     "nomic-embed-text"
 )
 
-DB_PATH = os.getenv(
-    "CHROMA_PATH",
-    "/app/chroma_db"
-)
+COLLECTION_NAME = "greenlake_documents"
 
-DOCUMENT_PATH = os.getenv(
-    "DOCUMENT_PATH",
-    "/app/documents"
-)
+SUPPORTED_TYPES = {".pdf", ".docx", ".txt"}
 
 
-# Step 1: Load documents
+def get_vectorstore():
+    embeddings = OllamaEmbeddings(
+        model=EMBED_MODEL,
+        base_url=OLLAMA_URL
+    )
 
-def load_document(file_path):
+    return Chroma(
+        collection_name=COLLECTION_NAME,
+        embedding_function=embeddings,
+        persist_directory=EMBEDDINGS_DIR
+    )
 
-    file_path = Path(file_path)
 
-    extension = file_path.suffix.lower()
+def load_document(path):
+    path = Path(path)
+    extension = path.suffix.lower()
+
+    source = f"{path.parent.name}/{path.name}"
 
     documents = []
 
     if extension == ".pdf":
+        reader = PdfReader(str(path))
 
-        reader = PdfReader(str(file_path))
-
-        for page_number, page in enumerate(reader.pages):
-
+        for page_number, page in enumerate(
+            reader.pages, 1
+        ):
             text = page.extract_text() or ""
 
             if text.strip():
-
                 documents.append(
-                    Document(
+                    LCDocument(
                         page_content=text,
                         metadata={
-                            "source": file_path.name,
-                            "page": page_number + 1
+                            "source": source,
+                            "page": page_number
                         }
                     )
                 )
 
     elif extension == ".docx":
-
-        doc = WordDocument(str(file_path))
+        doc = Document(str(path))
 
         text = "\n".join(
-            p.text for p in doc.paragraphs
-            if p.text.strip()
+            paragraph.text
+            for paragraph in doc.paragraphs
+            if paragraph.text.strip()
         )
 
         if text.strip():
-
             documents.append(
-                Document(
+                LCDocument(
                     page_content=text,
-                    metadata={"source": file_path.name}
+                    metadata={"source": source}
                 )
             )
 
     elif extension == ".txt":
-
-        text = file_path.read_text(
+        text = path.read_text(
             encoding="utf-8"
         )
 
         if text.strip():
-
             documents.append(
-                Document(
+                LCDocument(
                     page_content=text,
-                    metadata={"source": file_path.name}
+                    metadata={"source": source}
                 )
             )
 
     return documents
 
 
-# Step 2: Chunking
-
-def split_documents(documents):
-
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=200,
-        length_function=len
-    )
-
-    return splitter.split_documents(documents)
-
-
-# Step 3: Generate embeddings
-
-def get_embeddings():
-
-    return OllamaEmbeddings(
-        model=EMBEDDING_MODEL,
-        base_url=OLLAMA_URL
-    )
-
-
-# Step 4: Connect to ChromaDB
-
-def get_vector_db():
-
-    return Chroma(
-        collection_name="rag_documents",
-        embedding_function=get_embeddings(),
-        persist_directory=DB_PATH
-    )
-
-
-# Step 5: Process and store documents
-
-def ingest_document(file_path):
-
-    documents = load_document(file_path)
-
-    if not documents:
-        return 0
-
-    chunks = split_documents(documents)
-
-    vector_db = get_vector_db()
-
-    source = Path(file_path).name
-
-    # Remove previous chunks of the same document.
-    existing = vector_db.get(
-        where={"source": source}
-    )
-
-    if existing["ids"\]:
-        vector_db.delete(ids=existing["ids"])
-
-    ids = []
-
-    for index, chunk in enumerate(chunks):
-
-        content = (
-            source
-            + str(index)
-            + chunk.page_content
-        )
-
-        chunk_id = hashlib.sha256(
-            content.encode("utf-8")
-        ).hexdigest()
-
-        ids.append(chunk_id)
-
-    vector_db.add_documents(
-        documents=chunks,
-        ids=ids
-    )
-
-    return len(chunks)
-
-
-# Step 6: Process GitHub documents
-
-def ingest_all_documents():
-
-    folder = Path(DOCUMENT_PATH)
-
-    folder.mkdir(
+def ingest_documents():
+    DOCUMENT_DIR.mkdir(
         parents=True,
         exist_ok=True
     )
 
-    results = {}
+    UPLOAD_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
-    for file_path in folder.iterdir():
+    Path(EMBEDDINGS_DIR).mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
-        if file_path.suffix.lower() in [
-            ".pdf",
-            ".docx",
-            ".txt"
-        \]:
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=800,
+        chunk_overlap=150
+    )
 
-            count = ingest_document(file_path)
+    vectorstore = get_vectorstore()
 
-            results[file_path.name] = count
+    total_chunks = 0
 
-    return results
+    for folder in [DOCUMENT_DIR, UPLOAD_DIR]:
+
+        for path in folder.iterdir():
+
+            if not path.is_file():
+                continue
+
+            if path.suffix.lower() not in SUPPORTED_TYPES:
+                continue
+
+            documents = load_document(path)
+
+            chunks = splitter.split_documents(
+                documents
+            )
+
+            if not chunks:
+                continue
+
+            source = f"{folder.name}/{path.name}"
+
+            file_hash = hashlib.sha256(
+                path.read_bytes()
+            ).hexdigest()
+
+            ids = []
+
+            for index, chunk in enumerate(chunks):
+                chunk_id = hashlib.sha256(
+                    f"{source}:{file_hash}:{index}".encode()
+                ).hexdigest()
+
+                chunk.metadata["file_hash"] = file_hash
+                ids.append(chunk_id)
+
+            existing = vectorstore.get(
+                where={"source": source}
+            )
+
+            if existing["ids"]:
+                vectorstore.delete(
+                    ids=existing["ids"]
+                )
+
+            vectorstore.add_documents(
+                documents=chunks,
+                ids=ids
+            )
+
+            total_chunks += len(chunks)
+
+    return total_chunks
+
+
+if __name__ == "__main__":
+    count = ingest_documents()
+    print(f"Indexed {count} chunks.")
