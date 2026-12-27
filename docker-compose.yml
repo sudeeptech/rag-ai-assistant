@@ -1,32 +1,73 @@
 services:
-  rag-app:
-    build: .
-    container_name: rag-ai-assistant
+
+  # ==========================================
+  # GREENLAKE RAG APPLICATION
+  # ==========================================
+
+  greenlake-rag:
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: greenlake-rag
+
     restart: unless-stopped
+
+    # ========================================
+    # PORT CONFIGURATION
+    # ========================================
 
     ports:
       - "127.0.0.1:8502:8501"
 
+    # ========================================
+    # ENVIRONMENT VARIABLES
+    # ========================================
+
     environment:
-      OLLAMA_BASE_URL: http://ollama:11434
-      LLM_MODEL: llama3.2:3b
-      EMBEDDING_MODEL: nomic-embed-text
-      CHROMA_PATH: /app/chroma_db
-      DOCUMENT_PATH: /app/repository_documents
+
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
+
+      OLLAMA_MODEL: ${OLLAMA_MODEL}
+
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL}
+
+      CHROMA_DIR: /app/embeddings
+
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+
+    # ========================================
+    # PERSISTENT STORAGE
+    # ========================================
 
     volumes:
-      - ./documents:/app/repository_documents:ro
-      - rag_uploads:/app/uploads
-      - rag_chroma:/app/chroma_db
+
+      # Documents added through GitHub
+      - ./documents:/app/documents
+
+      # Documents uploaded through Streamlit
+      - ./uploads:/app/uploads
+
+      # ChromaDB embeddings
+      - ./embeddings:/app/embeddings
+
+    # ========================================
+    # EXISTING OLLAMA NETWORK
+    # ========================================
 
     networks:
-      - ollama_network
+      - existing_ollama
 
-volumes:
-  rag_uploads:
-  rag_chroma:
+
+# ==========================================
+# DOCKER NETWORK CONFIGURATION
+# ==========================================
 
 networks:
-  ollama_network:
+
+  existing_ollama:
+
     external: true
-    name: ollama_network
+
+    name: ${OLLAMA_DOCKER_NETWORK}
