@@ -1,2 +1,14 @@
-Amazon Web Services (AWS) is Amazon's on-demand cloud computing platform, renting out servers, storage, databases, networking, and AI tools on a pay-as-you-go basis so you don't have to buy or maintain physical data centers.
-Launched as a cloud platform in 2006, it now spans over 200 services across global regions (including ap-south-1 in Mumbai for lower latency in India) and Availability Zones. You can explore its full catalog and pricing calculators on the Amazon Web Services overview 
+HPE GreenLake is a hybrid cloud platform that provides cloud-like
+services for on-premises and hybrid IT environments.
+
+HPE GreenLake helps organizations manage infrastructure,
+monitor resource utilization, and access cloud services.
+
+HPE GreenLake provides a centralized management experience
+for supported infrastructure and cloud services.
+
+This document is used to test the Retrieval-Augmented Generation
+(RAG) application.
+
+The RAG application uses Ollama for language model inference,
+nomic-embed-text for embeddings, and ChromaDB for vector storage.
