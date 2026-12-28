@@ -46,7 +46,7 @@ def retrieve_documents(question):
 
     documents = vectorstore.similarity_search(
         query=question,
-        k=4
+        k=2
     )
 
     return documents
