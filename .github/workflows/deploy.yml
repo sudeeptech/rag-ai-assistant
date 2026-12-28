@@ -51,8 +51,6 @@ jobs:
             "$EC2_USER@$EC2_HOST" << EOF
               set -e
 
-              echo "Starting deployment..."
-
               cd "$EC2_PROJECT_PATH"
 
               echo "Pulling latest code..."
@@ -60,20 +58,17 @@ jobs:
               git checkout main
               git pull --ff-only origin main
 
-              echo "Checking environment..."
-              test -f .env
-
-              echo "Validating Docker configuration..."
+              echo "Validating Docker Compose..."
               docker compose config --quiet
 
               echo "Building application..."
-              docker compose build
+              docker compose build greenlake-rag
 
               echo "Restarting application..."
-              docker compose up -d
+              docker compose up -d --no-deps greenlake-rag
 
               echo "Checking containers..."
               docker compose ps
 
-              echo "Deployment completed successfully!"
+              echo "Deployment successful!"
           EOF
