@@ -1,65 +1,62 @@
 
-name: Deploy RAG AI Assistant to AWS EC2
+name: Deploy RAG Assistant to AWS EC2
 
 on:
   push:
     branches:
       - main
+
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: production-deployment
+  group: rag-ai-assistant-deployment
   cancel-in-progress: false
 
 jobs:
   deploy:
     name: Deploy to EC2
     runs-on: ubuntu-latest
-    timeout-minutes: 20
 
     steps:
-      - name: Configure SSH
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
-          SSH_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
-        run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+      - name: Deploy application to EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script_stop: true
+          command_timeout: 20m
 
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
+          script: |
+            set -e
 
-      - name: Deploy application
-        env:
-          EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USER: ${{ secrets.EC2_USER }}
-        run: |
-          ssh -i ~/.ssh/deploy_key \
-            -o StrictHostKeyChecking=yes \
-            -o IdentitiesOnly=yes \
-            "$EC2_USER@$EC2_HOST" \
-            'set -e
-             cd /home/ubuntu/rag-ai-assistant
+            PROJECT_DIR="${{ secrets.EC2_PROJECT_PATH }}"
 
-             echo "Pulling latest code..."
-             git pull --ff-only origin main
+            echo "Starting deployment..."
 
-             echo "Checking environment..."
-             test -f .env
+            cd "$PROJECT_DIR"
 
-             echo "Validating Docker configuration..."
-             docker compose config --quiet
+            echo "Checking Git repository..."
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
 
-             echo "Building and restarting application..."
-             docker compose up -d --build
+            echo "Checking Docker Compose..."
+            docker compose version
 
-             echo "Checking containers..."
-             docker compose ps
+            echo "Building application..."
+            docker compose build app
 
-             echo "Deployment completed successfully!"'
+            echo "Restarting application..."
+            docker compose up -d --no-deps app
+
+            echo "Checking application status..."
+            docker compose ps
+
+            echo "Deployment completed successfully."
