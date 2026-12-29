@@ -12,3 +12,67 @@ This document is used to test the Retrieval-Augmented Generation
 
 The RAG application uses Ollama for language model inference,
 nomic-embed-text for embeddings, and ChromaDB for vector storage.
+
+
+AWS (Amazon Web Services) Notes
+
+1. What is AWS?
+Amazon Web Services (AWS) is a cloud computing platform provided by Amazon. It offers services for computing, storage, databases, networking, security, analytics, and artificial intelligence.
+
+2. What is Amazon EC2?
+Amazon Elastic Compute Cloud (EC2) provides virtual servers in the cloud. Users can launch instances, install applications, and host websites or APIs.
+
+3. What is Amazon S3?
+Amazon Simple Storage Service (S3) is an object storage service used to store files, images, videos, backups, and application data.
+
+4. What is AWS Lambda?
+AWS Lambda is a serverless computing service that runs code without requiring users to manage servers. It supports event-driven applications.
+
+5. What is Amazon RDS?
+Amazon Relational Database Service (RDS) is a managed database service supporting database engines such as MySQL, PostgreSQL, MariaDB, Oracle, and SQL Server.
+
+6. What is Amazon VPC?
+Amazon Virtual Private Cloud (VPC) allows users to create logically isolated networks within AWS. It supports subnets, route tables, security groups, and network gateways.
+
+7. What is AWS IAM?
+AWS Identity and Access Management (IAM) helps manage access to AWS resources through users, roles, and policies.
+
+8. What is Amazon CloudWatch?
+Amazon CloudWatch is a monitoring and observability service used to collect metrics, logs, and alarms for AWS resources and applications.
+
+9. What is Amazon EBS?
+Amazon Elastic Block Store (EBS) provides block storage volumes for EC2 instances. EBS volumes can be used to store operating systems, applications, and persistent data.
+
+10. What is Amazon Route 53?
+Amazon Route 53 is a DNS web service used for domain name management, DNS routing, and health checks.
+
+11. What is Amazon ECS?
+Amazon Elastic Container Service (ECS) is a managed container orchestration service used to deploy, manage, and scale containerized applications.
+
+12. What is Amazon EKS?
+Amazon Elastic Kubernetes Service (EKS) is a managed Kubernetes service for running containerized applications.
+
+13. What is AWS CloudFormation?
+AWS CloudFormation is an Infrastructure as Code service that allows users to define and provision AWS resources using templates.
+
+14. What is Amazon Redshift?
+Amazon Redshift is a cloud data warehouse service designed for large-scale SQL analytics.
+
+15. What is AWS Glue?
+AWS Glue is a serverless data integration service used for discovering, preparing, transforming, and integrating data.
+
+16. What is Amazon Athena?
+Amazon Athena is a serverless query service that allows users to analyze data stored in Amazon S3 using SQL.
+
+17. What is AWS Step Functions?
+AWS Step Functions is a workflow orchestration service used to coordinate AWS services and automate business processes.
+
+18. What is Amazon Bedrock?
+Amazon Bedrock is a managed service for building generative AI applications using foundation models.
+
+19. What is Amazon SageMaker AI?
+Amazon SageMaker AI is a managed service for building, training, and deploying machine learning models.
+
+20. What is AWS CloudTrail?
+AWS CloudTrail records AWS account activity and API events to support auditing, governance, and security investigations.
+
